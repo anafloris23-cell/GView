@@ -42,12 +42,17 @@ static inline int32_t  LE32S(const uint8_t* p) { int32_t v; memcpy(&v,p,4); retu
 bool BMP::Check(uint64 offset, DataCache& file, BufferView precachedBuffer, Finding& finding)
 {
     CHECK(precachedBuffer.IsValid(), false, "");
-    CHECK(precachedBuffer.GetLength() >= 26, false, ""); // 14 BITMAPFILEHEADER + minim DIB(12)
+    CHECK(precachedBuffer.GetLength() >= 2, false, ""); // Need at least magic bytes
 
     // Verificare magic "BM" (2 bytes)
     CHECK(IsMagicU16(precachedBuffer, IMAGE_BMP_MAGIC_BM), false, "");
 
-    const auto* d = reinterpret_cast<const uint8_t*>(precachedBuffer.GetData());
+    // Read enough data for full header validation (14 BITMAPFILEHEADER + up to 124 bytes DIB header)
+    auto buffer = file.CopyToBuffer(offset, 138, true);
+    CHECK(buffer.IsValid(), false, "");
+    CHECK(buffer.GetLength() >= 26, false, ""); // 14 BITMAPFILEHEADER + minimum DIB(12)
+
+    const auto* d = reinterpret_cast<const uint8_t*>(buffer.GetData());
 
     // BITMAPFILEHEADER
     const uint32_t bfSize    = LE32(d + 2);
@@ -59,7 +64,7 @@ bool BMP::Check(uint64 offset, DataCache& file, BufferView precachedBuffer, Find
     CHECK(biSize == 12 || biSize == 40 || biSize == 52 || biSize == 56 || biSize == 108 || biSize == 124, false, "");
 
     // Verificare este în buffer DIB header complet
-    CHECK(precachedBuffer.GetLength() >= 14u + biSize, false, "");
+    CHECK(buffer.GetLength() >= 14u + biSize, false, "");
 
     int32_t width = 0, height = 0;
     uint16_t planes = 0, bpp = 0;
@@ -125,6 +130,7 @@ bool BMP::Check(uint64 offset, DataCache& file, BufferView precachedBuffer, Find
     finding.start  = offset;
     finding.end    = offset + (uint64)bfOffBits + pixelBytes;
     finding.result = Result::Buffer;
+
     return true;
 }
 

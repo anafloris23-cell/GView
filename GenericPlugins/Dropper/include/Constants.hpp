@@ -241,7 +241,7 @@ static const TypesMap TYPES_MAP{
     { Subcategory::BMP,
       { "BMP",
         "The BMP file format or bitmap, is a raster graphics image file format used to store bitmap digital images, independently of the display device.",
-        false } },
+        true } },
     { Subcategory::JPG,
       { "JPG",
         "JP(E)G (Joint Photographic Experts Group) is a commonly used method of lossy compression for digital images, particularly "
